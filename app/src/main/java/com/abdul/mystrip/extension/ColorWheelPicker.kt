@@ -132,7 +132,7 @@ fun ColorWheelPicker(
                     .size(20.dp)
                     .clip(CircleShape)
                     .background(getComposeColor())
-                    .border(1.dp, Color.LightGray, CircleShape)
+                    .border(1.dp, Color.Black, CircleShape)
             )
             Spacer(modifier = Modifier.height(10.dp))
             // CUSTOM SLIDER BRIGHTNESS

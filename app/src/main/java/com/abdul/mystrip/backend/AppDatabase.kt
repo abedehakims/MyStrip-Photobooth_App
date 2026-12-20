@@ -7,7 +7,7 @@ import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 
 // This annotation will register the table and always update database version
-@Database(entities = [StripProject::class], version = 14, exportSchema = false)
+@Database(entities = [StripProject::class], version = 16, exportSchema = false)
 @TypeConverters(Converters::class)
 abstract class AppDatabase : RoomDatabase() {
 

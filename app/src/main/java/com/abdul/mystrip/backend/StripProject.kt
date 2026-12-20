@@ -14,7 +14,6 @@ data class StripProject(
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0, // ID will automatically increase
     val title: String, // Name of the Project
-    val description: String, // Description of the Project
     val projectType: String, // Will be filled "STRIP"
     val layoutType: String = "4x1", // Layout selection
     val timestamp: Long, // When the project was made

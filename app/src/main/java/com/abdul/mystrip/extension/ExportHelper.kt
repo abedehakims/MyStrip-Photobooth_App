@@ -23,7 +23,6 @@ suspend fun exportProjectToPbstrip(context: Context, project: StripProject, dest
             // Prepare JSON Data
             val jsonManifest = JSONObject()
             jsonManifest.put("title", project.title)
-            jsonManifest.put("description", project.description)
             jsonManifest.put("projectType", project.projectType)
             jsonManifest.put("timestamp", project.timestamp)
 

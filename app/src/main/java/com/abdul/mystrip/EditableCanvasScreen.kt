@@ -8,6 +8,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -45,7 +46,14 @@ import com.abdul.mystrip.backend.StripProject
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
 import com.abdul.mystrip.extension.ColorWheelPicker
+import com.abdul.mystrip.ui.theme.NeoBorderWidth
+import com.abdul.mystrip.ui.theme.NeoButton
+import com.abdul.mystrip.ui.theme.NeoDialog
+import com.abdul.mystrip.ui.theme.NeoIconButton
+import com.abdul.mystrip.ui.theme.NeoInk
 import com.abdul.mystrip.ui.theme.RomanSerifApp
+import com.abdul.mystrip.ui.theme.neoShadow
+import com.abdul.mystrip.ui.theme.neoSurface
 import kotlin.math.atan2
 
 // New ENUM FOR TOOLBAR
@@ -91,7 +99,7 @@ fun EditableCanvasScreen(
     // FIX: Using remember(activeProject.id, headerTitle) ensures state is reset when switching between modes
     var frameColor by remember(activeProject.id, headerTitle) { mutableStateOf(initialColor) }
     var activeTool by remember { mutableStateOf<String?>(null) } // Active current tool
-    
+
     // State for text
     var stripText by remember(activeProject.id, headerTitle) { mutableStateOf(initialText) }
     var currentPattern by remember(activeProject.id, headerTitle, activeProject.bgPattern) {
@@ -210,7 +218,7 @@ fun EditableCanvasScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFF575757))
+            .background(MaterialTheme.colorScheme.background)
             .systemBarsPadding()
     ) {
         // ========== HEADER (RETURN & SAVE) =========
@@ -222,7 +230,7 @@ fun EditableCanvasScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Back Button
-            IconButton(onClick = {
+            NeoIconButton(onClick = {
                 if (isUnsavedChanges) {
                     showExitReminderDialog = true // Hold user and show the reminder dialog
                 } else {
@@ -231,7 +239,7 @@ fun EditableCanvasScreen(
             }) {
                 Icon(Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color.White)
+                    tint = MaterialTheme.colorScheme.onSurface)
             }
             // Title Page
             Text(
@@ -240,11 +248,14 @@ fun EditableCanvasScreen(
                 text = headerTitle,
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White
+                color = MaterialTheme.colorScheme.onBackground
             )
-            Row (verticalAlignment = Alignment.CenterVertically) {
+            Row (
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
                 // Save Project button icon
-                IconButton(onClick = {
+                NeoIconButton(onClick = {
                     val isBgMode = headerTitle.contains("Background")
                     // Isolated saving logic to prevent overwriting mode-specific properties while sharing stickers
                     val projectToSave = activeProject.copy(
@@ -262,10 +273,11 @@ fun EditableCanvasScreen(
                 }) {
                     Icon(Icons.Default.Save,
                         contentDescription = "Save Project",
-                        tint = MaterialTheme.colorScheme.primary)
+                        tint = MaterialTheme.colorScheme.onSurface)
                 }
                 // Download to Gallery button & the icon
-                IconButton(
+                NeoIconButton(
+                    containerColor = MaterialTheme.colorScheme.primary,
                     onClick = {
                         // Determine the permission based on Android version
                         val permissionToRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -286,7 +298,7 @@ fun EditableCanvasScreen(
                             permissionLauncher.launch(permissionToRequest)
                         }
                     }) {
-                    Icon(Icons.Default.Download, contentDescription = "Export to Gallery", tint = Color.Green)
+                    Icon(Icons.Default.Download, contentDescription = "Export to Gallery", tint = NeoInk)
                 }
             }
         }
@@ -316,12 +328,14 @@ fun EditableCanvasScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .align(Alignment.BottomCenter)
-                        .padding(horizontal = 16.dp, vertical = 8.dp),
-                    shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp, bottomStart = 24.dp, bottomEnd = 24.dp),
-                    color = Color.hsl(128f, 0.64f, 0.70f, 1f),
-                    tonalElevation = 8.dp
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .neoShadow(RoundedCornerShape(24.dp), MaterialTheme.colorScheme.outline),
+                    shape = RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    border = BorderStroke(NeoBorderWidth, MaterialTheme.colorScheme.outline)
                 ) {
-                    Column( // Rombakan fitur
+                    Column(
                         modifier = Modifier.padding(16.dp),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
@@ -332,7 +346,7 @@ fun EditableCanvasScreen(
                                     if (isBgMode) "Pick Background Color" else "Pick Frame Color",
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(bottom = 16.dp),
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 ColorWheelPicker(
                                     modifier = Modifier
@@ -349,7 +363,7 @@ fun EditableCanvasScreen(
                                     if (isBgMode) "Write Background Watermark" else "Write Strip Text",
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(bottom = 16.dp),
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 OutlinedTextField(
                                     value = stripText,
@@ -358,6 +372,12 @@ fun EditableCanvasScreen(
                                     placeholder = { Text("Examples: MyStrip") },
                                     singleLine = false,
                                     maxLines = 5,
+                                    shape = RoundedCornerShape(12.dp),
+                                    colors = OutlinedTextFieldDefaults.colors(
+                                        focusedBorderColor = MaterialTheme.colorScheme.outline,
+                                        unfocusedBorderColor = MaterialTheme.colorScheme.outline,
+                                        cursorColor = MaterialTheme.colorScheme.onSurface
+                                    ),
                                     modifier = Modifier.fillMaxWidth()
                                 )
                             }
@@ -366,7 +386,7 @@ fun EditableCanvasScreen(
                                     "Choose Pattern Layout",
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(bottom = 16.dp),
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
@@ -380,14 +400,12 @@ fun EditableCanvasScreen(
                                                 .clip(RoundedCornerShape(12.dp))
                                                 .background(
                                                     if (isSelected)
-                                                        Color.White
-                                                    else Color.Gray
+                                                        MaterialTheme.colorScheme.primary
+                                                    else MaterialTheme.colorScheme.surfaceVariant
                                                 )
                                                 .border(
-                                                    2.dp,
-                                                    if (isSelected)
-                                                        Color.Green
-                                                    else Color.Transparent,
+                                                    if (isSelected) NeoBorderWidth else 1.dp,
+                                                    MaterialTheme.colorScheme.outline,
                                                     RoundedCornerShape(12.dp)
                                                 )
                                                 .clickable { currentPattern = pattern },
@@ -395,8 +413,8 @@ fun EditableCanvasScreen(
                                         ) {
                                             Text(
                                                 pattern.title, fontSize = 12.sp, fontWeight = FontWeight.Bold, color =
-                                                    if (isSelected) Color.Black
-                                                    else Color.White
+                                                    if (isSelected) NeoInk
+                                                    else MaterialTheme.colorScheme.onSurface
                                             )
                                         }
                                     }
@@ -407,7 +425,7 @@ fun EditableCanvasScreen(
                                     "Add Sticker Shape",
                                     fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(bottom = 16.dp),
-                                    color = Color.White
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 ColorWheelPicker(
                                     modifier = Modifier
@@ -423,22 +441,25 @@ fun EditableCanvasScreen(
                                 ) {
                                     // Activate stickers to the screen
                                     stickerMap.forEach { (name, icon) ->
-                                        IconButton(onClick = {
-                                            val newSticker = StickerItem(
-                                                iconName = name,
-                                                colorArgb = currentStickerColor.toArgb(),
-                                                x = 0.3f,
-                                                y = 0.3f,
-                                                isSelected = true
-                                            )
-                                            // Auto select the new one and deselect others
-                                            activeStickers = activeStickers.map { it.copy(isSelected = false) } + newSticker
-                                        }) {
+                                        NeoIconButton(
+                                            onClick = {
+                                                val newSticker = StickerItem(
+                                                    iconName = name,
+                                                    colorArgb = currentStickerColor.toArgb(),
+                                                    x = 0.3f,
+                                                    y = 0.3f,
+                                                    isSelected = true
+                                                )
+                                                // Auto select the new one and deselect others
+                                                activeStickers = activeStickers.map { it.copy(isSelected = false) } + newSticker
+                                            },
+                                            size = 52.dp
+                                        ) {
                                             Icon(
                                                 imageVector = icon,
                                                 contentDescription = name,
-                                                tint = Color.White,
-                                                modifier = Modifier.size(35.dp)
+                                                tint = MaterialTheme.colorScheme.onSurface,
+                                                modifier = Modifier.size(28.dp)
                                             )
                                         }
                                     }
@@ -451,144 +472,123 @@ fun EditableCanvasScreen(
         }
         // ========== BOTTOM (EDIT OPTIONS) ===========
         Surface(
-            modifier = Modifier
-                .clip(RoundedCornerShape(20.dp))
-                .fillMaxWidth(),
-            color = Color.Black
+            modifier = Modifier.fillMaxWidth(),
+            color = MaterialTheme.colorScheme.primary,
+            contentColor = MaterialTheme.colorScheme.onPrimary,
+            border = BorderStroke(NeoBorderWidth, MaterialTheme.colorScheme.outline)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .background(Color.hsl(128f, 0.64f, 0.70f, 1f))
                     .padding(horizontal = 16.dp, vertical = 7.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // FRAME COLOR EDIT BUTTON
-                IconButton(
-                    onClick = {
-                        activeTool =
-                            if (activeTool == "COLOR") null
-                    else "COLOR"
-                    }) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        Icon(Icons.Default.ColorLens,
-                            contentDescription = "Color",
-                            tint = if (activeTool == "COLOR")
-                                Color.Blue
-                            else Color.White)
-                        Text("Color",
-                            color = Color.White,
-                            fontSize = 10.sp)
-                    }
-                }
-                // ADD STICKER SHAPE EDIT BUTTON
-                IconButton(
-                    onClick = {
-                        activeTool = if (activeTool == "SHAPE") null else "SHAPE"
-                    }
+                EditToolButton(
+                    icon = Icons.Default.ColorLens,
+                    label = "Color",
+                    active = activeTool == "COLOR"
                 ) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Icon(
-                            Icons.Default.Star,
-                            contentDescription = "Shape",
-                            tint = if (activeTool == "SHAPE") Color.Blue else Color.White
-                        )
-                        Text("Shape", color = Color.White, fontSize = 10.sp)
-                    }
+                    activeTool = if (activeTool == "COLOR") null else "COLOR"
+                }
+
+                // ADD STICKER SHAPE EDIT BUTTON
+                EditToolButton(
+                    icon = Icons.Default.Star,
+                    label = "Shape",
+                    active = activeTool == "SHAPE"
+                ) {
+                    activeTool = if (activeTool == "SHAPE") null else "SHAPE"
                 }
 
                 // PATTERN EDIT BUTTON
                 if (showPatternTool) {
-                    IconButton(
-                        onClick = {
-                            activeTool =
-                                if (activeTool == "PATTERN") null
-                                else "PATTERN"
-                        }) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally
-                        ) {
-                            Icon(Icons.Default.Apps,
-                                contentDescription = "Pattern",
-                                tint = if (activeTool == "PATTERN")
-                                    Color.Blue
-                                else Color.White)
-                            Text("Pattern",
-                                color = Color.White,
-                                fontSize = 10.sp)
-                        }
+                    EditToolButton(
+                        icon = Icons.Default.Apps,
+                        label = "Pattern",
+                        active = activeTool == "PATTERN"
+                    ) {
+                        activeTool = if (activeTool == "PATTERN") null else "PATTERN"
                     }
                 }
 
                 // TEXT EDIT BUTTON
-                IconButton(
-                    onClick = {
-                        activeTool =
-                            if (activeTool == "TEXT") null
-                            else "TEXT"
-                    }) {
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally
+                if (!showPatternTool) {
+                    EditToolButton(
+                        icon = Icons.Default.TextFields,
+                        label = "Text",
+                        active = activeTool == "TEXT"
                     ) {
-                        Icon(Icons.Default.TextFields,
-                            contentDescription = "Text",
-                            tint =
-                                if (activeTool == "TEXT") Color.Blue
-                                else Color.White)
-                        Text("Text",
-                            color = Color.White,
-                            fontSize = 10.sp)
+                        activeTool = if (activeTool == "TEXT") null else "TEXT"
                     }
                 }
             }
         }
     }
     if (showExitReminderDialog) {
-        AlertDialog(
-            onDismissRequest = {showExitReminderDialog = false},
-            title = {
-                Text(
-                    text = "Unsaved Progress!",
-                    fontFamily = RomanSerifApp,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "You've made changes to this strip. Are you sure want to leave without saving your progress?",
-
-                )
-            },
-            confirmButton = {
-                Button(
+        NeoDialog(onDismissRequest = {showExitReminderDialog = false}) {
+            Text(
+                text = "Unsaved Progress!",
+                fontFamily = RomanSerifApp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "You've made changes to this strip. Are you sure want to leave without saving your progress?",
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NeoButton(
+                    onClick = { showExitReminderDialog = false },
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    Text("Stay & Edit")
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                NeoButton(
                     onClick = {
                         showExitReminderDialog = false
                         onBack()
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red,
-                        contentColor = Color.White
-                    )
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
                 ) {
                     Text("Leave", fontWeight = FontWeight.Bold)
                 }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showExitReminderDialog = false }
-                ) {
-                    Text(
-                        text = "Stay & Edit",
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            },
-            shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EditToolButton(
+    icon: ImageVector,
+    label: String,
+    active: Boolean,
+    onClick: () -> Unit
+) {
+    val shape = RoundedCornerShape(12.dp)
+    val contentColor = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onPrimary
+    Column(
+        modifier = Modifier
+            .then(
+                if (active) Modifier.neoSurface(shape, MaterialTheme.colorScheme.surface, shadow = false)
+                else Modifier
+            )
+            .padding(horizontal = 12.dp, vertical = 4.dp)
+            .clip(shape)
+            .clickable(onClick = onClick),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(icon, contentDescription = label, tint = contentColor)
+        Text(label, color = contentColor, fontSize = 10.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -639,7 +639,7 @@ fun TransformableSticker(
                         // Convert drag (pixels) back to percentages for storage
                         val newX = if (canvasSize.width > 0) currentItem.x + (dragAmount.x / canvasSize.width) else currentItem.x + dragAmount.x
                         val newY = if (canvasSize.height > 0) currentItem.y + (dragAmount.y / canvasSize.height) else currentItem.y + dragAmount.y
-                        
+
                         onUpdate(currentItem.copy(
                             x = newX,
                             y = newY
@@ -657,7 +657,7 @@ fun TransformableSticker(
             }
     ) {
         if (currentItem.isSelected) {
-            Box(modifier = Modifier.matchParentSize().border(2.dp, Color.Gray.copy(alpha = 0.5f)))
+            Box(modifier = Modifier.matchParentSize().border(2.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.5f)))
         }
 
         Icon(
@@ -675,13 +675,13 @@ fun TransformableSticker(
                     .align(Alignment.TopEnd)
                     .offset(x = 10.dp, y = (-10).dp)
                     .size(30.dp)
-                    .background(Color.White, CircleShape)
-                    .border(2.dp, Color.Gray, CircleShape)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                    .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     .pointerInput(currentItem.id) {
                         val center = Offset(40.dp.toPx(), 40.dp.toPx())
                         // Handler Top-Left in sticker coordinates: (80dp + 10dp, 0dp - 10dp)
                         val handlerOffset = Offset(90.dp.toPx(), (-10).dp.toPx())
-                        
+
                         var initialAngle = 0f
                         var startRotation = 0f
 
@@ -702,7 +702,7 @@ fun TransformableSticker(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.Black)
+                Icon(Icons.Default.Refresh, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
             }
 
             // SCALE HANDLE (Bottom End / Right)
@@ -711,13 +711,13 @@ fun TransformableSticker(
                     .align(Alignment.BottomEnd)
                     .offset(x = 10.dp, y = 10.dp)
                     .size(30.dp)
-                    .background(Color.White, CircleShape)
-                    .border(2.dp, Color.Gray, CircleShape)
+                    .background(MaterialTheme.colorScheme.surface, CircleShape)
+                    .border(2.dp, MaterialTheme.colorScheme.outline, CircleShape)
                     .pointerInput(currentItem.id) {
                         val center = Offset(40.dp.toPx(), 40.dp.toPx())
                         // Handler Top-Left in sticker coordinates: (80dp + 10dp, 80dp + 10dp)
                         val handlerOffset = Offset(90.dp.toPx(), 90.dp.toPx())
-                        
+
                         var initialDist = 1f
                         var startScale = 1f
 
@@ -738,7 +738,7 @@ fun TransformableSticker(
                     },
                 contentAlignment = Alignment.Center
             ) {
-                Icon(Icons.Default.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.Black)
+                Icon(Icons.Default.OpenInFull, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

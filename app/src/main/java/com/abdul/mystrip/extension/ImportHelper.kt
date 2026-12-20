@@ -51,7 +51,6 @@ suspend fun importProjectFromPbstrip(context: Context, zipUri: Uri): StripProjec
             // RECRAFT THE JSON DATA TO STRIP PROJECT OBJECT
             val json = JSONObject(jsonString)
             val title = json.optString("title", "Imported Project")
-            val description = json.optString("description", "Imported from pbstrip")
             val projectType = json.optString("projectType", "STRIP")
 
             // We use the timestamp as the latest of ID Project
@@ -74,7 +73,6 @@ suspend fun importProjectFromPbstrip(context: Context, zipUri: Uri): StripProjec
             // Return object which has been neatly assembled
             return@withContext StripProject(
                 title = title,
-                description = description,
                 projectType = projectType,
                 timestamp = timestamp,
                 photoUris = photoUris

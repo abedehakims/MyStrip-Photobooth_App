@@ -48,6 +48,20 @@ import coil.compose.AsyncImage
 import com.abdul.mystrip.backend.StripProject
 import com.abdul.mystrip.extension.PrefsManager
 import com.abdul.mystrip.ui.theme.basicSansStrip
+import com.abdul.mystrip.ui.theme.NeoBorderWidth
+import com.abdul.mystrip.ui.theme.NeoButton
+import com.abdul.mystrip.ui.theme.NeoDialog
+import com.abdul.mystrip.ui.theme.NeoIconButton
+import com.abdul.mystrip.ui.theme.RomanSerifApp
+import com.abdul.mystrip.ui.theme.neoShadow
+import com.abdul.mystrip.ui.theme.neoSurface
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.unit.IntSize
+import coil.request.ImageRequest
+import coil.size.Scale
+import kotlin.math.roundToInt
 import kotlin.contracts.contract
 
 // Function to save Bitmap to phone gallery
@@ -57,10 +71,10 @@ fun saveBitmapToGallery(context: Context, bitmap: Bitmap, quality: String) {
     // Trigger print execution
     val currentSavedQuality = prefsManager.getSavedQuality()
     val compressionLevel = when (quality) {
-        "Low" -> 40
-        "Normal" -> 75
+        "Low" -> 70
+        "Normal" -> 92
         "Print" -> 100
-        else -> 75
+        else -> 92
     }
     val contentValues = ContentValues().apply{
         put(MediaStore.MediaColumns.DISPLAY_NAME, name)
@@ -87,6 +101,25 @@ fun saveBitmapToGallery(context: Context, bitmap: Bitmap, quality: String) {
         }
     }
 }
+
+// Longest side of the exported image (px). WhatsApp downsizes to ~1600 px unless HD is chosen, which needs a larger image
+private const val EXPORT_TARGET_LONG_SIDE = 3072f
+private const val EXPORT_MAX_LONG_SIDE = 4096f
+
+// Record the canvas into a GraphicsLayer at a higher resolution; the on-screen drawing keeps its normal size
+fun Modifier.recordForExport(layer: GraphicsLayer): Modifier = drawWithContent {
+    val longSide = maxOf(size.width, size.height)
+    val exportScale = if (longSide > 0f) {
+        (EXPORT_TARGET_LONG_SIDE / longSide).coerceIn(1f, maxOf(1f, EXPORT_MAX_LONG_SIDE / longSide))
+    } else 1f
+    layer.record(size = IntSize((size.width * exportScale).roundToInt(), (size.height * exportScale).roundToInt())) {
+        scale(exportScale, pivot = Offset.Zero) {
+            this@drawWithContent.drawContent()
+        }
+    }
+    drawContent()
+}
+
 @Composable
 fun PreEditScreen(
     photos: List<Uri>,
@@ -121,10 +154,9 @@ fun PreEditScreen(
     // State for action after confirmed dialog
     var isEditAfterSave by remember { mutableStateOf(false) }
     // Helper Function to make Object Project
-    fun createProjectObject(title: String, desc: String): StripProject {
+    fun createProjectObject(title: String): StripProject {
         return StripProject(
             title = title,
-            description = desc, // Default description
             timestamp = System.currentTimeMillis(),
             projectType = "STRIP",
             photoUris = photos // List of photo uri
@@ -132,30 +164,37 @@ fun PreEditScreen(
     }
     // --- RENAME DIALOG ---
     if (showRenameDialog) {
-        AlertDialog(
-            onDismissRequest = { showRenameDialog = false },
-            title = { Text("Name Your Project") },
-            text = {
-                Column {
-                    OutlinedTextField(
-                        value = projectName,
-                        onValueChange = { projectName = it },
-                        label = { Text("Project Title") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = projectDesc,
-                        onValueChange = { projectDesc = it },
-                        label = { Text("Description (Optional)")},
-                        modifier = Modifier.fillMaxWidth()
-                    )
+        NeoDialog(onDismissRequest = { showRenameDialog = false }) {
+            Text(
+                text = "Name Your Project",
+                fontFamily = RomanSerifApp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+            Spacer(modifier = Modifier.height(16.dp))
+            OutlinedTextField(
+                value = projectName,
+                onValueChange = { projectName = it },
+                label = { Text("Project Title") },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth()
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NeoButton(
+                    onClick = { showRenameDialog = false },
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    Text("Cancel")
                 }
-            },
-            confirmButton = {
-                Button(onClick = {
-                    val finalProject = createProjectObject(projectName, projectDesc)
+                Spacer(modifier = Modifier.width(12.dp))
+                NeoButton(onClick = {
+                    val finalProject = createProjectObject(projectName)
                     if (isEditAfterSave) {
                         onNavigateToStripEdit(finalProject)
                     } else {
@@ -163,26 +202,16 @@ fun PreEditScreen(
                         Toast.makeText(context, "Project Saved!", Toast.LENGTH_SHORT).show()
                     }
                     showRenameDialog = false
-                },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.hsl(128f, 0.64f, 0.70f, 1f),
-                        contentColor = Color.White
-                    )
-                ) {
-                    Text("Confirm")
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showRenameDialog = false }, colors = ButtonDefaults.buttonColors(containerColor = Color.Transparent, contentColor = Color.Black)) {
-                    Text("Cancel")
+                }) {
+                    Text("Confirm", fontWeight = FontWeight.Bold)
                 }
             }
-        )
+        }
     }
      Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(MaterialTheme.colorScheme.background)
     ) {
         // ========== HEADER ==========
         Row(
@@ -192,11 +221,11 @@ fun PreEditScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             // Return
-            IconButton(onClick = onBackToHome ) {
+            NeoIconButton(onClick = onBackToHome) {
                 Icon(
                     Icons.AutoMirrored.Filled.ArrowBack,
                     contentDescription = "Back",
-                    tint = Color.Black
+                    tint = MaterialTheme.colorScheme.onSurface
                 )
             }
             // Title Page
@@ -204,8 +233,8 @@ fun PreEditScreen(
                 text = "Pre-Edit Strip",
                 fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.Black,
-                modifier = Modifier.padding(start = 8.dp)
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.padding(start = 16.dp)
             )
         }
         // ====== MIDDLE SECTION (Photo strip) ======
@@ -226,7 +255,7 @@ fun PreEditScreen(
                         }
                         drawContent()
                     }
-                    .shadow(elevation = 16.dp, shape = RectangleShape),
+                    .neoShadow(RectangleShape, MaterialTheme.colorScheme.outline, 8.dp),
                 horizontalArrangement = Arrangement.Center
             ) {
                 Box(contentAlignment = Alignment.Center) {
@@ -238,13 +267,12 @@ fun PreEditScreen(
                 }
             }
         }
-        // === BELOW SECTION ===
+        // === BOTTOM SECTION ACTION ===
         Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)),
-            color = Color.White,
-            shadowElevation = 16.dp
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(NeoBorderWidth, MaterialTheme.colorScheme.outline)
         ) {
             Row(
                 modifier = Modifier
@@ -253,62 +281,7 @@ fun PreEditScreen(
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // SAVE PROJECT BUTTON
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable {
-                            isEditAfterSave = false
-                            showRenameDialog = true
-                    }) {
-                    Box(
-                        modifier = Modifier.size(50.dp)
-                            .background(Color.hsl(128f, 0.64f, 0.70f, 1f), CircleShape),
-                        contentAlignment = Alignment.Center) {
-                            Icon(Icons.Default.Save,
-                                contentDescription = "Save Project",
-                                tint = MaterialTheme.colorScheme.onSecondaryContainer)
-                        }
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text("Save Project", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
-                }
-                // DOWNLOAD TO THE GALLERY
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    modifier = Modifier.clickable {
-                        // Determine the permission based on Android version
-                        val permissionToRequest = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                            Manifest.permission.READ_MEDIA_IMAGES
-                        } else {
-                            Manifest.permission.READ_EXTERNAL_STORAGE
-                        }
-
-                        // Check when the apps have a permission
-                        val isPermissionGranted = ContextCompat.checkSelfPermission(
-                            context, permissionToRequest
-                        ) == PackageManager.PERMISSION_GRANTED
-
-                        if (isPermissionGranted) {
-                            coroutineScope.launch {
-                                val bitmap = graphicsLayer.toImageBitmap().asAndroidBitmap()
-                                saveBitmapToGallery(context, bitmap, renderQuality)
-                            }
-                        } else {
-                            // If it's not, show the pop-up system
-                            permissionLauncher.launch(permissionToRequest)
-                        }
-                }) {
-                    Box(
-                        modifier = Modifier.size(60.dp)
-                            .background(Color.Green, CircleShape),
-                        contentAlignment = Alignment.Center) {
-                        Icon(Icons.Default.Download,
-                            contentDescription = "Save Strip",
-                            tint = Color.White)
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text("Save to Gallery", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color.Green)
-                }
-                // MOVE TO BACKGROUND EDIT PAGE
+                // EDIT TO STRIP EDIT PAGE
                 Column(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier.clickable {
@@ -316,15 +289,15 @@ fun PreEditScreen(
                         showRenameDialog = true
                 }) {
                     Box(
-                        modifier = Modifier.size(50.dp)
-                            .background(MaterialTheme.colorScheme.tertiaryContainer, CircleShape),
+                        modifier = Modifier.size(60.dp)
+                            .neoSurface(CircleShape, MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center) {
                         Icon(Icons.Default.Edit,
                             contentDescription = "Edit Strip",
-                            tint = MaterialTheme.colorScheme.onTertiaryContainer)
+                            tint = MaterialTheme.colorScheme.onPrimary)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    Text("Edit", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Go To Edit", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
                 }
             }
         }
@@ -333,6 +306,8 @@ fun PreEditScreen(
 
 
 // COMPONENT FOR PHOTO STRIP DRAWING
+private const val PHOTO_DECODE_PX = 1280
+
 @Composable
 fun Photostrip(
     modifier: Modifier = Modifier,
@@ -345,6 +320,7 @@ fun Photostrip(
 ) {
     val dynamicWidth = if (photos.size == 1) 190.dp else 65.dp // Dynamic width
     val photoAspectRatio = if (photos.size == 1) 2f / 2.5f else 3f / 4f // Dynamic aspect ratio
+    val context = LocalContext.current
     Box(
         modifier = modifier
             .wrapContentSize(unbounded = true)
@@ -386,8 +362,15 @@ fun Photostrip(
                             modifier = Modifier.size(20.dp),
                         )
                     } else {
+                        // Decode at a sharper size so the exported strip is not upscaled from a thumbnail
                         AsyncImage(
-                            model = photoUri,
+                            model = remember(photoUri) {
+                                ImageRequest.Builder(context)
+                                    .data(photoUri)
+                                    .size(PHOTO_DECODE_PX, PHOTO_DECODE_PX)
+                                    .scale(Scale.FIT)
+                                    .build()
+                            },
                             contentDescription = null,
                             modifier = Modifier.fillMaxSize(),
                             contentScale = ContentScale.Crop

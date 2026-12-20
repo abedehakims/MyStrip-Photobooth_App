@@ -43,13 +43,16 @@ import java.util.Locale
 import androidx.core.net.toUri
 import com.abdul.mystrip.ui.theme.GoldenSlayerTitle
 import com.abdul.mystrip.ui.theme.RomanSerifApp
+import com.abdul.mystrip.ui.theme.NeoButton
+import com.abdul.mystrip.ui.theme.NeoIconButton
+import com.abdul.mystrip.ui.theme.neoSurface
 import com.google.gson.GsonBuilder
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun HomeScreen(
     projects: List<StripProject>,
-    onAddNewProject: (String, String, String, String) -> Unit,
+    onAddNewProject: (String, String, String) -> Unit,
     onImportProject: (StripProject) -> Unit,
     onOpenProject: (StripProject) -> Unit,
     onDeleteProjects: (List<StripProject>) -> Unit,
@@ -160,13 +163,13 @@ fun HomeScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 16.dp)
-                    .background(MaterialTheme.colorScheme.errorContainer, RoundedCornerShape(8.dp))
+                    .neoSurface(RoundedCornerShape(12.dp), MaterialTheme.colorScheme.errorContainer)
                     .padding(8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = {
+                    NeoIconButton(onClick = {
                         isSelectionMode = false
                         selectedProjects = emptySet()
                     }) {
@@ -176,12 +179,12 @@ fun HomeScreen(
                 }
 
                 // Trash Icon
-                IconButton(onClick = {
+                NeoIconButton(onClick = {
                     onDeleteProjects(selectedProjects.toList())
                     isSelectionMode = false
                     selectedProjects = emptySet()
                 }) {
-                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = Color.Red)
+                    Icon(Icons.Default.Delete, contentDescription = "Delete", tint = MaterialTheme.colorScheme.error)
                 }
             }
         } else {
@@ -200,8 +203,8 @@ fun HomeScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 // Store Button (Left)
-                IconButton(onClick = { onNavigate("coming_soon") }) {
-                    Icon(Icons.Default.Storefront, contentDescription = "Store")
+                NeoIconButton(onClick = { onNavigate("coming_soon") }) {
+                    Icon(Icons.Default.Storefront, contentDescription = "Store", tint = MaterialTheme.colorScheme.onSurface)
                 }
 
                 // Search Bar (Middle)
@@ -212,18 +215,22 @@ fun HomeScreen(
                         .fillMaxWidth()
                         .weight(1f)
                         .padding(horizontal = 8.dp)
-                        .height(55.dp),
+                        .height(55.dp)
+                        .neoSurface(RoundedCornerShape(25.dp)),
                     placeholder = { Text("Search Project...") },
                     leadingIcon = { Icon(Icons.Default.Search, contentDescription = "Search Icon") },
                     shape = RoundedCornerShape(25.dp),
                     colors = OutlinedTextFieldDefaults.colors(
-                        unfocusedBorderColor = Color.LightGray
+                        focusedBorderColor = Color.Transparent,
+                        unfocusedBorderColor = Color.Transparent,
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent
                     ),
                     singleLine = true
                 )
                 // Filter Adder Button (Left)
-                IconButton(onClick = { onNavigate("coming_soon") }) {
-                    Icon(Icons.Default.AutoFixHigh, contentDescription = "Filter Adder")
+                NeoIconButton(onClick = { onNavigate("coming_soon") }) {
+                    Icon(Icons.Default.AutoFixHigh, contentDescription = "Filter Adder", tint = MaterialTheme.colorScheme.onSurface)
                 }
             }
             // 2. ACTION BUTTONS (Add, Import & Export Project)
@@ -233,28 +240,24 @@ fun HomeScreen(
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Button(
+                NeoButton(
                     onClick = { showAddDialog = true },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.hsl(128f, 0.64f, 0.70f, 1f),
-                        contentColor = Color.White
-                    )
+                    modifier = Modifier.weight(1f)
                 ) {
                     Icon(Icons.Default.Add, contentDescription = "Add")
                     Spacer(Modifier.width(4.dp))
-                    Text("Add New Project", fontFamily = RomanSerifApp)
+                    Text("Add New Project", fontFamily = RomanSerifApp, fontWeight = FontWeight.Bold)
                 }
 
-                OutlinedButton(
+                NeoButton(
                     onClick = { importLauncher.launch(arrayOf("*/*")) },
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier.weight(1f),
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
                 ) {
                     Icon(Icons.Default.FileDownload, contentDescription = "Import File")
                     Spacer(Modifier.width(4.dp))
-                    Text("Import Project", fontFamily = RomanSerifApp)
+                    Text("Import Project", fontFamily = RomanSerifApp, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -262,10 +265,10 @@ fun HomeScreen(
         if (showAddDialog) { // THIS IS FOR CLICKED DIALOG ADD IMPORT
             AddProjectDialog(
                 onDismiss = { showAddDialog = false },
-                onConfirm = { title, description, type, layout ->
+                onConfirm = { title, type, layout ->
                     // Hide Pop-Up, and then send to filled data to MainActivity
                     showAddDialog = false
-                    onAddNewProject(title, description, type, layout)
+                    onAddNewProject(title, type, layout)
                 }
             )
         }
@@ -280,9 +283,9 @@ fun HomeScreen(
         if (filteredProjects.isEmpty()) {
             Box(modifier = Modifier.fillMaxSize().weight(1f), contentAlignment = Alignment.Center) {
                 if (searchQuery.isNotEmpty()) {
-                    Text("No projects found.", color = Color.Gray)
+                    Text("No projects found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
-                    Text(" No projects yet, create a new one!\n\n(Press Camera or Add New Project) ", color = Color.Gray)
+                    Text(" No projects yet, create a new one!\n\n(Press Camera or Add New Project) ", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         } else {

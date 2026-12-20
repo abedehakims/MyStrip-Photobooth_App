@@ -61,6 +61,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.abdul.mystrip.extension.PrefsManager
 import com.abdul.mystrip.ui.theme.RomanSerifApp
+import com.abdul.mystrip.ui.theme.NeoBorderWidth
+import com.abdul.mystrip.ui.theme.NeoButton
+import com.abdul.mystrip.ui.theme.NeoDialog
+import com.abdul.mystrip.ui.theme.neoShadow
+import androidx.compose.foundation.border
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -178,13 +183,17 @@ fun MainScreen(viewModel: StripViewModel) {
                     FloatingActionButton(
                         onClick = { performNavigation(BottomNavItem.Camera.route) },
                         shape = CircleShape,
-                        containerColor = Color.hsl(128f, 0.64f, 0.70f, 1f),
-                        modifier = Modifier.size(70.dp)
+                        containerColor = MaterialTheme.colorScheme.secondary,
+                        contentColor = MaterialTheme.colorScheme.onSecondary,
+                        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+                        modifier = Modifier
+                            .size(70.dp)
+                            .neoShadow(CircleShape, MaterialTheme.colorScheme.outline)
+                            .border(NeoBorderWidth, MaterialTheme.colorScheme.outline, CircleShape)
                     ) {
                         Icon(
                             imageVector = Icons.Default.CameraAlt,
                             contentDescription = "Camera",
-                            tint = Color.White,
                             modifier = Modifier.size(35.dp)
                         )
                     }
@@ -195,21 +204,31 @@ fun MainScreen(viewModel: StripViewModel) {
 
         bottomBar = {
             if (currentRoute != BottomNavItem.Camera.route && currentRoute != "pre-edit") {
-                BottomAppBar(
-                    modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars).height(80.dp),
-                    containerColor = Color.hsl(128f, 0.64f, 0.70f, 1f),
-                ) {
-                    items.forEachIndexed { index, item ->
-                        if (index == 2) {
-                            Spacer (Modifier.weight(1f))
-                        }
+                Column {
+                    HorizontalDivider(thickness = NeoBorderWidth, color = MaterialTheme.colorScheme.outline)
+                    BottomAppBar(
+                        modifier = Modifier.windowInsetsPadding(WindowInsets.navigationBars).height(80.dp),
+                        containerColor = MaterialTheme.colorScheme.primary,
+                    ) {
+                        items.forEachIndexed { index, item ->
+                            if (index == 2) {
+                                Spacer (Modifier.weight(1f))
+                            }
 
-                        NavigationBarItem(
-                            icon = { Icon(item.icon, contentDescription = item.label, tint = Color.White)},
-                            label = { Text(item.label, color = Color.White) },
-                            selected = currentRoute == item.route,
-                            onClick = { performNavigation(item.route) }
-                        )
+                            NavigationBarItem(
+                                icon = { Icon(item.icon, contentDescription = item.label)},
+                                label = { Text(item.label, fontWeight = FontWeight.Bold) },
+                                selected = currentRoute == item.route,
+                                onClick = { performNavigation(item.route) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = MaterialTheme.colorScheme.onSurface,
+                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                    indicatorColor = MaterialTheme.colorScheme.surface,
+                                    unselectedIconColor = MaterialTheme.colorScheme.onPrimary,
+                                    unselectedTextColor = MaterialTheme.colorScheme.onPrimary
+                                )
+                            )
+                        }
                     }
                 }
             }
@@ -219,7 +238,7 @@ fun MainScreen(viewModel: StripViewModel) {
                 when (currentRoute) {
                     BottomNavItem.Home.route -> HomeScreen(
                         projects = projectList,
-                        onAddNewProject = { title, description, type, layout ->
+                        onAddNewProject = { title, type, layout ->
                             val slotCount = when(layout) {
                                 "1x1" -> 1
                                 "4x1" -> 4
@@ -230,7 +249,6 @@ fun MainScreen(viewModel: StripViewModel) {
 
                             val newProject = StripProject(
                                 title = title,
-                                description = description,
                                 projectType = type,
                                 layoutType = layout,
                                 timestamp = System.currentTimeMillis(),
@@ -311,19 +329,14 @@ fun MainScreen(viewModel: StripViewModel) {
                                             Toast.makeText(context, "Failed to save strip", Toast.LENGTH_SHORT).show()
                                         }
                                     }
-                                },
+                                }, // Ikutin di mystrip MVP
                                 canvasContent = { pickerColor, typedText, _ , activeStickers, onUpdate, onSelect, onSlotClick ->
                                     Box(
                                         modifier = Modifier
                                             .fillMaxHeight(0.90f)
-                                            .aspectRatio(5f / 12f, matchHeightConstraintsFirst = true)
+                                            .aspectRatio(6f / 12f, matchHeightConstraintsFirst = true)
                                             .clipToBounds()
-                                            .drawWithContent {
-                                                editStripGraphicsLayer.record {
-                                                    this@drawWithContent.drawContent()
-                                                }
-                                                drawContent()
-                                            },
+                                            .recordForExport(editStripGraphicsLayer),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         val photosToEdit = project.photoUris
@@ -429,10 +442,7 @@ fun MainScreen(viewModel: StripViewModel) {
                                         modifier = Modifier
                                             .fillMaxHeight(0.85f)
                                             .aspectRatio(9f / 16f)
-                                            .drawWithContent{
-                                                bgGraphicsLayer.record{ this@drawWithContent.drawContent() }
-                                                drawContent()
-                                            }
+                                            .recordForExport(bgGraphicsLayer)
                                             .clipToBounds()
                                             .drawBehind {
                                                 drawRect(color = pickerBgColor)
@@ -586,23 +596,24 @@ fun MainScreen(viewModel: StripViewModel) {
                                                 )
                                             }
                                         }
-                                        // Fix 1: Watermark Preview - use typedText instead of project.bgText
-                                        if (typedText.isNotBlank()) {
-                                            Text(
-                                                text = typedText,
-                                                color = Color.Black,
-                                                fontSize = 8.sp,
-                                                fontWeight = FontWeight.Bold,
-                                                modifier = Modifier
-                                                    .align(Alignment.BottomEnd)
-                                                    .padding(bottom = 14.dp, end = 14.dp)
-                                                    .background(
-                                                        color = Color.LightGray.copy(alpha = 0.6f),
-                                                        shape = RoundedCornerShape(8.dp)
-                                                    )
-                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
-                                            )
-                                        }
+                                        // Watermark Preview - use typedText instead of project.bgText
+                                        // === XXX REMOVED FEATURE XXX ===
+//                                        if (typedText.isNotBlank()) {
+//                                            Text(
+//                                                text = typedText,
+//                                                color = Color.Black,
+//                                                fontSize = 8.sp,
+//                                                fontWeight = FontWeight.Bold,
+//                                                modifier = Modifier
+//                                                    .align(Alignment.BottomEnd)
+//                                                    .padding(bottom = 14.dp, end = 14.dp)
+//                                                    .background(
+//                                                        color = Color.LightGray.copy(alpha = 0.6f),
+//                                                        shape = RoundedCornerShape(8.dp)
+//                                                    )
+//                                                    .padding(horizontal = 8.dp, vertical = 2.dp)
+//                                            )
+//                                        }
                                     }
                                 }
                             )
@@ -664,23 +675,32 @@ fun MainScreen(viewModel: StripViewModel) {
             }
     }
     if (showGlobalExitDialog) {
-        AlertDialog(
-            onDismissRequest = {showGlobalExitDialog = false},
-            title = {
-                Text(
-                    text = "Unsaved Progress!",
-                    fontFamily = RomanSerifApp,
-                    fontWeight = FontWeight.Bold
-                )
-            },
-            text = {
-                Text(
-                    text = "You've made changes in edit page. Leaving this page will discard your unsaved progress.",
-
-                    )
-            },
-            confirmButton = {
-                Button(
+        NeoDialog(onDismissRequest = {showGlobalExitDialog = false}) {
+            Text(
+                text = "Unsaved Progress!",
+                fontFamily = RomanSerifApp,
+                fontWeight = FontWeight.Bold,
+                fontSize = 20.sp
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            Text(
+                text = "You've made changes in edit page. Leaving this page will discard your unsaved progress.",
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                NeoButton(
+                    onClick = { showGlobalExitDialog = false },
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ) {
+                    Text("Stay & Edit")
+                }
+                Spacer(modifier = Modifier.width(12.dp))
+                NeoButton(
                     onClick = {
                         showGlobalExitDialog = false
                         globalHasUnsavedChanges = false
@@ -690,26 +710,12 @@ fun MainScreen(viewModel: StripViewModel) {
                         }
                         pendingNavigationRoute = null
                     },
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = Color.Red,
-                        contentColor = Color.White
-                    )
+                    containerColor = MaterialTheme.colorScheme.error,
+                    contentColor = MaterialTheme.colorScheme.onError
                 ) {
                     Text("Leave", fontWeight = FontWeight.Bold)
                 }
-            },
-            dismissButton = {
-                TextButton(
-                    onClick = { showGlobalExitDialog = false }
-                ) {
-                    Text(
-                        text = "Stay & Edit",
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-            },
-            shape = RoundedCornerShape(24.dp),
-            containerColor = MaterialTheme.colorScheme.surface
-        )
+            }
+        }
     }
 }
